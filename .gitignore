@@ -1,0 +1,83 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store
+.venv/
+venv/
+
+/TASK.md
+/EXPERIENCE.md
+/BACKLOG.md
+/STATUS.md
+/CAMPAIGNS.md
+/.audit/
+/enginetailor/models/inkling2/testdata/inkling2-prompts.json
+/enginetailor/models/inkling2/testdata/inkling2-reference.json
+/RESULT.md
+/evidence/
+/.task-contract.json
+
+# Generated logs, traces and unreviewed discovery drafts
+*.log
+*.draft.json
+*.nsys-rep
+*.ncu-rep
+*.gputrace/
+*.trace/
+/experiments/
+/scratch/
+/campaigns/*/**
+!/campaigns/*/**/
+!/campaigns/templates/OBJECTIVE.example.md
+/campaigns/**/checkout/
+/runs/
+/reports/
+/docs/research/
+/docs/storage-cleanup/
+/result.jsonl
+
+# Pinned inputs: frozen records that tracked code, tests or target manifests
+# read by path. Add one only with the tracked reader that needs it.
+!/campaigns/clef-flash9b-m1pro-mlx-10h-20261010/OBJECTIVE.md
+!/campaigns/clef-flash9b-m1pro-mlx-12h-20261010/OBJECTIVE.md
+!/campaigns/clef-flash9b-m1pro-mlx-12h-20261010/amendments/REQUEST-CAP-v2.md
+!/campaigns/clef-flash9b-m1pro-mlx-12h-20261010/bootstrap/GDN-SCHEDULING-REVIEW.md
+!/campaigns/clef-flash9b-m1pro-mlx-12h-20261010/bootstrap/stock-profile.json
+!/campaigns/m4-standalone-confirmation/original-output/inputs.json
+!/campaigns/m4-standalone-confirmation/original-output/original.json
+!/campaigns/m4-standalone-confirmation/original-output/receipt.json
+!/campaigns/m4-standalone-confirmation/original-output/request.json
+!/campaigns/m4-standalone-confirmation/original-output/standard-answers.md
+!/campaigns/m4-standalone-confirmation/original-output/suite.json
+!/campaigns/m4-standalone-delivery/target-spec.json
+!/campaigns/qwen3-m4-realqa-12h-20261007/original-output/suite.json
+!/campaigns/qwen3-m4-text-agent-12h-20261010-s03/preparation/BEHAVIORAL212-COMPLETE-AUDIT.json
+!/campaigns/qwen3-m4-text-agent-12h-20261010-s03/preparation/materialized/manifest.json
+
+# Derived copies (for example the patched DeepGEMM tree rebuilt by
+# enginetailor/backends/dg_swiglu.py) and out-of-tree vendored executors.
+vendor/*
+
+# Local scratch, weights and caches
+/tmp/
+/dist/
+/build/
+/deploy/receipts/
+/weights/
+/model-cache/
+/outputs/
+/.cache/
+/.hf-cache/
+
+# Local configuration
+.netrc
+.npmrc
+.pypirc
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example

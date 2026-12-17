@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['**']
+
+jobs:
+  test:
+    if: ${{ github.event.repository.visibility == 'public' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m enginetailor.smoke
+      - run: python -m enginetailor.substrate
+      - run: python -m pytest -q
+
+  hygiene:
+    if: ${{ github.event.repository.visibility == 'public' && !github.event.deleted }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check all incoming commits and the destination model inventory
+        env:
+          PREVIOUS: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          destination="${GITHUB_BASE_REF:+refs/heads/$GITHUB_BASE_REF}"
+          revision=HEAD
+          if [[ $GITHUB_REF == refs/tags/* ]]; then revision="$GITHUB_REF"; fi
+          if [[ $GITHUB_REF == refs/heads/main && ! $PREVIOUS =~ ^0*$ ]] &&
+             ! git cat-file -e "$PREVIOUS^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$PREVIOUS"
+          fi
+          python3 scripts/check_publication.py --range "${destination:-$GITHUB_REF}" "$(git rev-parse --verify "$revision")" "$PREVIOUS"
+      - name: Verify skill mirrors are in sync
+        run: bash scripts/sync-skills.sh --check
+      - name: Check the public tree
+        run: python3 tests/test_release_is_scrubbed.py

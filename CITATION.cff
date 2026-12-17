@@ -1,0 +1,53 @@
+cff-version: 1.2.0
+title: "EvoInf-EvoEngine"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: Qin
+    given-names: Haiyan
+  - family-names: Wan
+    given-names: Rui
+  - family-names: Han
+    given-names: Jinchen
+  - family-names: Zeng
+    given-names: Shulin
+  - family-names: Dai
+    given-names: Guohao
+  - family-names: Wang
+    given-names: Yu
+  - family-names: Kang
+    given-names: Wang
+repository-code: "https://github.com/infinigence/EvoInf-EvoEngine"
+abstract: >-
+  EvoEngine helps coding agents optimize a complete inference engine for a
+  specific model, device, and workload. Agents profile the engine and test
+  changes one at a time. An independent verifier compares outputs with a
+  fixed reference and measures end-to-end performance.
+preferred-citation:
+  type: article
+  title: "EngineTailor: Minimal Complete Inference Engines for Agent-Driven Optimization"
+  authors:
+  - family-names: Qin
+    given-names: Haiyan
+  - family-names: Wan
+    given-names: Rui
+  - family-names: Han
+    given-names: Jinchen
+  - family-names: Zeng
+    given-names: Shulin
+  - family-names: Dai
+    given-names: Guohao
+  - family-names: Wang
+    given-names: Yu
+  - family-names: Kang
+    given-names: Wang
+  year: 2026
+  journal: "arXiv preprint"
+  doi: "10.48550/arXiv.2611.37129"
+  url: "https://arxiv.org/abs/2611.37129"
+keywords:
+  - llm-inference
+  - gpu-kernels
+  - ai-agents
+  - autonomous-optimization
+license: Apache-2.0

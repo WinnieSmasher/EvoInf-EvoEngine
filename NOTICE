@@ -1,0 +1,262 @@
+EngineTailor
+Copyright (c) 2026 Haiyan Qin
+
+EngineTailor is licensed under the Apache License, Version 2.0 (LICENSE).
+The following attributions cover third-party material. Original licenses
+and notices still apply to those portions. The terms for downloaded model
+weights and datasets are separate from this software license.
+
+--------------------------------------------------------------------------
+SGLang — Apache License 2.0
+https://github.com/sgl-project/sglang
+Full license text: licenses/Apache-2.0.txt
+
+  enginetailor/kernels/qknorm_rope_store/fused_qknorm_rope_store.cuh
+      Derived from SGLang's `fused_rope_store_kernel`
+      (sgl-kernel csrc/elementwise/rope.cuh).
+      Modified: the RMSNorm reduction and weight application are folded into
+      the same kernel, collapsing fused_inplace_qknorm and
+      apply_rope_inplace_with_kvcache into one launch.
+
+  enginetailor/kernels/fused_add_rmsnorm_quant/fused_add_rmsnorm_group_quant.cuh
+      Derived from SGLang's `fused_add_rmsnorm`
+      (csrc/elementwise/fused_add_rmsnorm.cuh) and
+      `per_token_group_quant_8bit_v2.cuh`.
+      Modified: both are folded into one launch that emits group-128 UE8M0
+      fp8 activations plus a row-major fp32 scale.
+
+--------------------------------------------------------------------------
+DeepGEMM — MIT License
+https://github.com/deepseek-ai/DeepGEMM
+Copyright (c) 2025 DeepSeek
+Full license text: licenses/DeepGEMM-MIT.txt
+
+  enginetailor/kernels/deepgemm_swiglu/sm100_store_cd_swiglu.cuh
+      Derived from DeepGEMM's `sm100_store_cd`.
+      Modified: the epilogue computes silu(gate) * up and stores half the N
+      width, so the GEMM writes `intermediate` directly.
+      This file also includes CUTLASS/CuTe headers (see below).
+
+--------------------------------------------------------------------------
+NVIDIA CUTLASS / CuTe — BSD 3-Clause License
+https://github.com/NVIDIA/cutlass
+
+  Included as <cute/...> headers by
+  enginetailor/kernels/deepgemm_swiglu/sm100_store_cd_swiglu.cuh.
+  No CUTLASS source is redistributed in this repository.
+
+--------------------------------------------------------------------------
+LeRobot / openpi — Apache License 2.0
+https://github.com/huggingface/lerobot · https://github.com/Physical-Intelligence/openpi
+Copyright 2025 Physical Intelligence and The HuggingFace Inc. team
+Full license text: licenses/Apache-2.0.txt
+
+  enginetailor/models/pi05/gemma.py
+      Derived from lerobot `src/lerobot/policies/pi0/modeling_pi0.py`
+      (PaliGemmaWithExpertModel).
+      Modified: adapted to the enginetailor pi05 oracle module tree and to a patched
+      transformers build providing AdaRMSNorm.
+
+  enginetailor/models/pi05/model.py
+      The reference helpers noted in-file (including `make_att_2d_masks`) are
+      taken from the same openpi / LeRobot reference implementation.
+
+--------------------------------------------------------------------------
+Hugging Face Transformers — Apache License 2.0
+https://github.com/huggingface/transformers
+Copyright 2025 The Qwen Team and The HuggingFace Inc. team. All rights reserved.
+Full license text: LICENSE
+
+  enginetailor/ops/gdn.py
+      Ports the Qwen3.5 PyTorch chunked and recurrent Gated DeltaNet
+      fallbacks into EngineTailor's operator checks.
+
+--------------------------------------------------------------------------
+Open Oasis — MIT License
+Copyright (c) 2024 Etched & Decart
+Full license text: licenses/Open-Oasis-MIT.txt
+License reference: https://github.com/DecartAI/open-oasis-tnr/tree/ab7432975824cdc1aeb3e5f389c09c11b709e692
+
+  enginetailor/models/oasis/context.py adapts the attention forward path.
+  enginetailor/models/oasis/runtime.py reproduces the timestep embedding.
+
+--------------------------------------------------------------------------
+antirez/h3.c — MIT License
+https://github.com/antirez/h3.c
+Copyright (c) 2026 Salvatore Sanfilippo
+Full license text: enginetailor/models/minimax_h3/vendor/h3c/LICENSE
+Third-party notices: enginetailor/models/minimax_h3/vendor/h3c/THIRD_PARTY_NOTICES.md
+
+  enginetailor/models/minimax_h3/vendor/h3c/
+      Vendored at upstream commit 8974cc055ea9c02fcd14cc27dfda3e1027c05153.
+      Modified: added threadgroup barrier fix (D1) in `h3_shaders.metal` and
+      byte-preserving EngineTailor optimizations (background DiT core load,
+      offline AdaLN/int8 preparation, pread warm-up, fl2va VAE overlap, and
+      recycled text-encoder weight buffers). See
+      enginetailor/models/minimax_h3/vendor/VENDOR.md.
+      The Metal shaders include ccv adaptations (BSD-3-Clause, see the
+      third-party notices above). The BSD-2-Clause linenoise notices are
+      in linenoise.c and linenoise.h in the same h3c directory.
+
+--------------------------------------------------------------------------
+oMLX — Apache License 2.0
+https://github.com/jundot/omlx/tree/v0.8.2
+Full license text: licenses/Apache-2.0.txt
+
+  enginetailor/models/inkling2/vendor/
+      Derived from oMLX 0.8.2's Inkling-2 text engine (`omlx/patches/inkling2/`
+      including `dspark.py`, `omlx/custom_kernels/quant_matmul/fast.py`
+      and `omlx/speculative/dflash/drafter.py`).
+      Modified: decoupled from `omlx` runtime registration and extended with
+      EngineTailor's native Metal/MLX Stage-1 through Stage-4 optimizations
+      (fused glue, certified q8 lm_head screen, verify attention, MTP draft).
+      See enginetailor/models/inkling2/vendor/VENDOR.md.
+
+--------------------------------------------------------------------------
+MLX and MLX-VLM — MIT License
+https://github.com/ml-explore/mlx/tree/v0.32.4
+https://github.com/Blaizzy/mlx-vlm
+Copyright © 2023-2024 Apple Inc.
+Copyright © 2024-26 Apple Inc.
+Copyright 2025 Prince Canuma
+MLX license text: licenses/MLX-MIT.txt
+
+  enginetailor/models/inkling2/vendor/kernels.py
+      Uses MLX GEMV and quantized dot-product code, including shaders from
+      the pinned MetalInfer package.
+  enginetailor/models/inkling2/vendor/prefill_attention.py
+      Loads the MLX Steel NAX attention adaptation for per-query sinks from
+      MetalInfer. See the package's NOTICE and the MLX license above.
+  enginetailor/models/clef_flash/m1pro_mlp_frontier.py
+  enginetailor/models/clef_flash/m4_mlp_frontier.py
+      Shared MLX kernels and the MLX-VLM gated delta recurrence are loaded
+      from MetalInfer (https://github.com/qhy991/metalinfer). See the pinned
+      package's NOTICE, the MLX license above and the MLX-VLM notices in
+      both files.
+
+--------------------------------------------------------------------------
+Clef-Flash — Apache License 2.0
+https://huggingface.co/mlx-community/clef-flash-4bit
+Full license text: enginetailor/models/clef_flash/LICENSE
+
+  enginetailor/models/clef_flash/
+      Derived from the Clef-Flash model and its upstream Apache-2.0 assets
+      (pinned revision b5adbe2c3a95200d4bf04a0727c8ec457157d5e1).
+      Modified: EngineTailor's typed-decision gates, vision corpus manifest,
+      request-budget and protocol contracts, plus Metal/MLX ANE-share and
+      projection-layout candidate code (m1pro_mlp_frontier.py, m4_mlp_frontier.py).
+
+--------------------------------------------------------------------------
+Typed Decisions — Apache License 2.0
+https://huggingface.co/datasets/LocalLLaMA/typed-decisions/tree/e039ebffcc280174dd354227424fb2b249f191de
+Full license text: LICENSE
+
+  targets/clef-flash9b-4bit-m1pro-text-b1-4k/typed-test.parquet
+  targets/clef-flash9b-4bit-m1pro-text-b1-4k/TYPED-DATASET-CARD.md
+      The test split and dataset card are redistributed unchanged.
+
+--------------------------------------------------------------------------
+MiniCPM5-2B — Apache License 2.0
+https://huggingface.co/openbmb/MiniCPM5-2B
+Full license text: licenses/Apache-2.0.txt
+
+  targets/minicpm5-2b-m4-bf16-agent-v1/
+      The target pins revision f97400052a43d642bbc6e9975e2397e3ae6a6b52,
+      declared Apache-2.0 in its fixed-revision model metadata. Model weights
+      are supplied separately as an unchanged local snapshot: this repository
+      distributes the engine, validation interface, documentation and
+      dependency pins, not the weights.
+  targets/minicpm5-2b-m4-bf16-agent-v1/reference/
+      The frozen oracle and original answers are validation evidence, not
+      model weights or deployment source.
+
+--------------------------------------------------------------------------
+DSpark draft — MIT License
+https://github.com/erahim3/mlx-dspark
+Copyright (c) 2026 erahim3
+Full license text: licenses/MLX-DSpark-MIT.txt
+
+  enginetailor/models/minicpm/dspark.py
+      Selective adaptation of mlx-dspark's model.py/sample_block and the
+      dense generate.py verification schedule, revision
+      d6042f38f0aa7dd3e03a2a406111d725056d45a3. mlx-dspark is an independent
+      MLX port of DeepSeek/DeepSpec's DSpark (MIT, The DeepSpec Authors).
+      The MIT notice is also retained in the file's own header.
+ApxInf — Apache License 2.0
+https://github.com/infinigence/ApxInf (pin f140b1179821dcd5b6b84eff84e1fe50313c0e46)
+Full license text: licenses/Apache-2.0.txt
+
+  enginetailor/models/d3lite/kernels.py
+  enginetailor/models/d3lite/native/gated_delta_four_values.metal
+  enginetailor/models/d3lite/native/gated_delta_eight_lanes.metal
+  enginetailor/models/d3lite/native/causal_depthwise_conv.metal
+  enginetailor/models/d3lite/native/rope_half_split.metal
+      The four `.metal` sources come from ApxInf `crates/apxinf-mlx/native` at
+      the pin above. `kernels.py` exposes them as MLX callables whose names,
+      inputs, outputs, templates, grids and threadgroups are ApxInf's Rust
+      wrappers' (`gated_delta.rs`, `causal_conv.rs`, `half_split_rope.rs`), so
+      they run the same primitive as ApxInf's engine.
+      The GDN and RoPE kernels themselves adapt MLX-VLM 0.7.4 (MIT, Prince
+      Canuma), as their headers state; see the MLX and MLX-VLM section above.
+
+  enginetailor/models/d3lite/native/gdn_fused_prep.metal
+      Attributed to Graft (2026-10-23) in its own header and in `kernels.py`;
+      no license is stated for it in those sources. Its convolution is
+      ApxInf's `causal_depthwise_conv.metal` at the pin above.
+
+--------------------------------------------------------------------------
+mlx-lm — MIT License
+https://github.com/ml-explore/mlx-lm
+Copyright © 2023 Apple Inc.
+Full license text: licenses/MLX-MIT.txt
+
+  enginetailor/models/d3lite/vendor/mlx_lm_gated_delta.py
+      mlx-lm 0.31.3 `mlx_lm/models/gated_delta.py`.
+      Modified: a provenance header is prepended. The upstream file follows the
+      marker line unchanged, so it keeps its own SHA-256; the header records
+      the package, the version, that hash and the MIT text.
+
+--------------------------------------------------------------------------
+d3-lite — model weights are not distributed here
+https://huggingface.co/vllm-sr/d3-lite
+
+  enginetailor/models/d3lite/
+      vllm-sr/d3-lite is a 0.85B decision model on a Qwen3.5-0.8B backbone.
+      This repository distributes the engine, its gate and its workload, not
+      the weights: the gate reads the model directory from `--model` or
+      `ENGINETAILOR_MODEL_DIR`. The terms for downloaded weights are separate
+      from this software license.
+Qwen3.5-4B — model weights are not distributed here
+https://huggingface.co/Qwen/Qwen3.5-4B
+
+  targets/qwen35-4b-dlite-m4-bf16-v1/
+      The target pins Qwen/Qwen3.5-4B at revision
+      851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a, with every checkpoint file
+      pinned by sha256 in enginetailor/models/qwen35_dlite/contract.py.
+      Model weights are supplied separately and are not distributed here:
+      this repository distributes the engine, its validation interface and
+      the frozen workload, not the weights.
+  targets/qwen35-4b-dlite-m4-bf16-v1/reference/
+      The frozen oracle, originals and calibration records are validation
+      evidence, not model weights or deployment source.
+
+--------------------------------------------------------------------------
+DLite draft — MIT License
+https://github.com/SJTU-DAI-Sys/DLite
+https://huggingface.co/SJTU-DAI-Sys/Qwen3.5-4B-DLite
+
+  enginetailor/models/qwen35_dlite/engine.py
+      MLX port of the DLite draft and its 8-row verification schedule at
+      upstream revision e0aa3d55d792fc9088231e13779678bcfdb3188f, as the
+      file's own header records. No upstream source file is redistributed
+      verbatim: the lane vendors no third-party code. The draft checkpoint
+      SJTU-DAI-Sys/Qwen3.5-4B-DLite revision
+      bf98d74ae84ac9cd74219a73b4a603f16ff42332 is supplied separately and
+      is not distributed here.
+
+--------------------------------------------------------------------------
+See each native operator's provenance.txt for build commands and sources.
+
+Third-party product names (SGLang, vLLM, Ollama, VibeSys, PhyAI, and
+others) are used nominatively to identify the systems measured against. No
+affiliation or endorsement is implied.
