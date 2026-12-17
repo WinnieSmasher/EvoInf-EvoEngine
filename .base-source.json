@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "source_commit": "38604854b49576316b94a6596599ffa1a84deb15",
+  "source_tree": "41257c05deb46dc5bc40bd3d01fc52a61c84bc6d",
+  "exclude_manifest_blob": "79ec883b74ac00b6117c3b77964d25d0383728b8",
+  "path_manifest_blob": "9a7c1af15c3bdd3467794560b57dae9c19daa36d",
+
+  "generated_files": {"README.md":{"source_path":"docs/SUBSTRATE.md","blob":"d3beb7a26221886a3c04e291d08273586414c332"},"requirements.txt":{"source_path":"environments/requirements-substrate.txt","blob":"d8a8e4a65178013e86d64fcde781b2ae067f1650"}}
+}
