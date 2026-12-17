@@ -14,7 +14,7 @@
 </p>
 
 <p>
-<a href="#news">News</a> ·
+<a href="#news">Latest News</a> ·
 <a href="#supported-targets">Targets</a> ·
 <a href="#quick-start">Quick start</a> ·
 <a href="#run-a-model">Run a model</a> ·
@@ -45,17 +45,13 @@ The [DAI ’26 paper](https://arxiv.org/abs/2611.37129) introduced EvoEngine as
 `enginetailor`. See the [paper-to-code map](PAPER.md) for the original experiments
 and the [recipe index](recipes/INDEX.md) for techniques to try on another target.
 
-## News
+<a name="news"></a>
 
-These results were measured on Apple M5 Ultra. ApxInf entries link to the
-downstream pull requests. Decode rates are for a single stream after the first token.
+## Latest News 🔥
 
-| Date | Engine | Model | Result |
-|---|---|---|---|
-| 2026-12-15 | [ApxInf #290](https://github.com/infinigence/ApxInf/pull/290) | MiniMax-H3 FL2VA | The Metal port matched **601/601 video frames and 8/8 decoded audio tracks**. A follow-up matched the reference on 6 consecutive 22-frame requests using one model instance. |
-| 2026-12-13 | [ApxInf #283](https://github.com/infinigence/ApxInf/pull/283) | Qwen4-35B-A3B-FP8 | At 1K input tokens, `q4_ultra` reached **214.4 tok/s**. The lossless default reached **127.5 tok/s**. |
-| 2026-12-12 | [ApxInf #284](https://github.com/infinigence/ApxInf/pull/284) | Inkling-2-Mini | With Q8 dense weights, decode averaged **204.3 tok/s** and peaked at 355.9 tok/s. The BF16 + MTP default averaged **195.8 tok/s**. The 4 OpenCode prompts had 7.3K–15.4K input tokens and 512 output tokens each. |
-| 2026-12-03 | EvoEngine | MiniMax-H3 FL2VA | **1.92× speedup** over stock `h3.c` on a 107-frame clip at 1344 × 768 (561.41 → 292.81 s). This [experimental Fast preset](#benchmarks) is separate from the ApxInf port. |
+- [2026/12] [Qwen4-35B-A3B-FP8](https://github.com/infinigence/ApxInf/pull/283) peaked at **214.4 tok/s** in single-stream decoding on M5 Ultra (ApxInf `q4_ultra`, 1K prompt).
+- [2026/12] [Inkling-2-Mini](https://github.com/infinigence/ApxInf/pull/284) peaked at **355.9 tok/s** in single-stream decoding on M5 Ultra (ApxInf, Q8 dense weights, OpenCode).
+- [2026/12] [MiniMax-H3 Fast](#benchmarks) generated a 107-frame clip **1.92× faster** than stock `h3.c` on M5 Ultra.
 
 ## How it works
 
@@ -103,6 +99,8 @@ an engine shipped on `main`.
 Fast preset combined BF16 video decoding with reuse across denoising steps.
 Median time across two paired runs fell from 561.41 s with stock `h3.c` to
 292.81 s (**1.92×**). The samples passed human review, not byte-for-byte comparison.
+The separate [ApxInf Metal port](https://github.com/infinigence/ApxInf/pull/290)
+matched all 601 reference frames and all 8 decoded audio tracks.
 
 ## Supported targets
 

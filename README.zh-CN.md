@@ -39,16 +39,13 @@ EvoEngine 在 [DAI ’26 论文](https://arxiv.org/abs/2611.37129)中使用原�
 [Python 包和命令行工具](docs/NAMING.md)仍使用 `enginetailor`。
 [论文实验索引](PAPER.md)列出了对应实现，[优化记录](recipes/INDEX.md)说明了各项技术的适用条件。
 
-## 最新动态
+<a name="最新动态"></a>
 
-以下结果均在 Apple M5 Ultra 上测得。ApxInf 条目链接到对应的移植 PR。解码速度按单并发计算，不含首个 token 的等待时间。
+## 最新动态 🔥
 
-| 日期 | 推理引擎 | 模型 | 实测结果 |
-|---|---|---|---|
-| 2026-12-15 | [ApxInf #290](https://github.com/infinigence/ApxInf/pull/290) | MiniMax-H3 FL2VA | Metal 移植版的 **601/601 帧画面、8/8 条解码音轨**与参考输出一致。后续版本在同一模型实例上连续生成 6 个 22 帧镜头，结果也全部一致。 |
-| 2026-12-13 | [ApxInf #283](https://github.com/infinigence/ApxInf/pull/283) | Qwen4-35B-A3B-FP8 | 输入 1K token 时，`q4_ultra` 解码达到 **214.4 tok/s**，默认无损模式达到 **127.5 tok/s**。 |
-| 2026-12-12 | [ApxInf #284](https://github.com/infinigence/ApxInf/pull/284) | Inkling-2-Mini | 稠密层采用 Q8 量化时，解码平均 **204.3 tok/s**，单项最高 355.9 tok/s。默认 BF16 + MTP 平均 **195.8 tok/s**。测试使用 4 条 OpenCode 编程提示，输入 7.3K–15.4K token，每条输出 512 个 token。 |
-| 2026-12-03 | EvoEngine | MiniMax-H3 FL2VA | [Fast 实验模式](#性能实测)生成 107 帧、1344 × 768 的视频，速度达到原版 `h3.c` 的 **1.92 倍**（561.41 → 292.81 秒）。该模式不包含在 ApxInf 移植版中。 |
+- [2026/12] [Qwen4-35B-A3B-FP8](https://github.com/infinigence/ApxInf/pull/283) 在 M5 Ultra 上单路解码最高达 **214.4 tok/s**（ApxInf `q4_ultra`，1K 输入）。
+- [2026/12] [Inkling-2-Mini](https://github.com/infinigence/ApxInf/pull/284) 在 M5 Ultra 上单路解码最高达 **355.9 tok/s**（ApxInf，稠密层 Q8 量化，OpenCode 提示）。
+- [2026/12] [MiniMax-H3 Fast](#性能实测) 在 M5 Ultra 上生成 107 帧视频，速度达原版 `h3.c` 的 **1.92 倍**。
 
 ## 工作原理
 
@@ -86,6 +83,7 @@ EvoEngine 在 [DAI ’26 论文](https://arxiv.org/abs/2611.37129)中使用原�
 后续实验在同一镜头上启用 Fast 模式，采用 BF16 视频解码并跨去噪步复用计算结果。
 两组配对测试中，生成耗时中位数从原版 `h3.c` 的 561.41 秒降至 292.81 秒（**1.92 倍**）。
 Fast 样片通过了人工评审，但并非逐字节一致。
+另行测试的 [ApxInf Metal 移植版](https://github.com/infinigence/ApxInf/pull/290)生成的 601 帧画面和 8 条解码音轨均与参考输出一致。
 
 ## 支持的目标
 
