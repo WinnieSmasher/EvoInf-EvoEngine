@@ -37,40 +37,88 @@ PUBLIC_MAIN = "https://github.com/infinigence/EvoInf-EvoEngine/blob/main/"
 LINK = re.compile(r"\]\(([^()\n]*)\)")
 # Any URL scheme (http:, https:, mailto:, data:, ...) is not a repository path.
 SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*:")
-FENCE = re.compile(r"^\s*(?:```|~~~)")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)(?:\s+#+)?$")
-HTML_ANCHOR = re.compile(r"""<a\s+(?:name|id)=["']([^"']+)["']""", re.IGNORECASE)
+SETEXT = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
+HTML_ANCHOR_TAG = re.compile(r"<a\b[^>]*>", re.IGNORECASE)
+HTML_ANCHOR_ATTR = re.compile(
+    r"""\s(?:name|id)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""", re.IGNORECASE)
+INLINE_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+HTML_TAG = re.compile(r"<[^>]+>")
+EMPHASIS = re.compile(r"(\*{1,2}|~~)(.+?)\1")
+
+
+def _blank(line: str) -> str:
+    return "".join(ch if ch in "\r\n" else " " for ch in line)
+
+
+def _mask_fences(text: str) -> str:
+    """Blank fenced code blocks, keeping newlines so offsets and line numbers hold."""
+    fence: tuple[str, int] | None = None
+    masked = []
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        match = FENCE.match(body)
+        if fence is None:
+            if match and not (match.group(1)[0] == "`" and "`" in body[match.end():]):
+                fence = (match.group(1)[0], len(match.group(1)))
+                masked.append(_blank(line))
+            else:
+                masked.append(line)
+        else:
+            if (match and match.group(1)[0] == fence[0]
+                    and len(match.group(1)) >= fence[1] and not body[match.end():].strip()):
+                fence = None
+            masked.append(_blank(line))
+    return "".join(masked)
+
+
+def _rendered(title: str) -> str:
+    """Approximate the visible heading text GitHub slugifies."""
+    text = INLINE_LINK.sub(r"\1", title)
+    text = HTML_TAG.sub("", text).replace("`", "")
+    return EMPHASIS.sub(r"\2", text)
 
 
 def _slug(title: str) -> str:
     """GitHub's heading anchor: lowercase, punctuation stripped, spaces hyphenated."""
-    text = title.replace("`", "").lower()
-    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+    return re.sub(r"[^\w\- ]", "", _rendered(title).lower()).replace(" ", "-")
+
+
+def _add_anchor(found: set[str], title: str) -> None:
+    base = _slug(title)
+    if not base:
+        return
+    candidate, suffix = base, 0
+    while candidate in found:
+        suffix += 1
+        candidate = f"{base}-{suffix}"
+    found.add(candidate)
 
 
 def _anchors(text: str) -> set[str]:
-    """Every in-document anchor GitHub resolves: headings, ``-N`` duplicates and HTML anchors."""
+    """Every in-document anchor GitHub resolves: ATX/Setext headings, ``-N``
+    duplicates and ``name``/``id`` anchors on ``<a>`` tags."""
+    lines = _mask_fences(text).splitlines()
+    start = 0
+    if lines and lines[0].strip() == "---":
+        start = next((i + 1 for i in range(1, len(lines)) if lines[i].strip() == "---"), len(lines))
     found: set[str] = set()
-    in_code = False
-    for line in text.splitlines():
+    for index in range(start, len(lines)):
+        line = lines[index]
         stripped = line.strip()
-        if FENCE.match(stripped):
-            in_code = not in_code
-            continue
-        if in_code:
-            continue
-        found.update(name.lower() for name in HTML_ANCHOR.findall(line))
+        for tag in HTML_ANCHOR_TAG.finditer(line):
+            for attr in HTML_ANCHOR_ATTR.finditer(tag.group(0)):
+                found.add(next(group for group in attr.groups() if group is not None).lower())
         heading = HEADING.match(stripped)
-        if heading is None:
+        if heading:
+            _add_anchor(found, heading.group(2))
             continue
-        base = _slug(heading.group(2))
-        if not base:
-            continue
-        candidate, suffix = base, 0
-        while candidate in found:
-            suffix += 1
-            candidate = f"{base}-{suffix}"
-        found.add(candidate)
+        if index > start and SETEXT.match(line):
+            previous = lines[index - 1].strip()
+            if (previous and not HEADING.match(previous) and not SETEXT.match(previous)
+                    and not previous.startswith("<")):
+                _add_anchor(found, previous)
     return found
 
 
@@ -125,7 +173,8 @@ def check(markdown: list[str], files: set[str], root: Path, include_main: bool) 
     for source in markdown:
         if source.startswith(SKIP_PREFIXES):
             continue
-        text = (root / source).read_text(encoding="utf-8", errors="replace")
+        raw = (root / source).read_text(encoding="utf-8", errors="replace")
+        text = _mask_fences(raw)
         for match in LINK.finditer(text):
             link = _target(match.group(1), include_main)
             if link is None:

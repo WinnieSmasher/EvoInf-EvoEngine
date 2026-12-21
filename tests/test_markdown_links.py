@@ -53,12 +53,55 @@ def test_reports_the_line_of_a_broken_fragment(tmp_path, capsys):
 
 def test_duplicate_headings_and_html_anchors(tmp_path, capsys):
     (tmp_path / "guide.md").write_text(
-        '# Notes\n<a name="news"></a>\n# Notes\n\n[ok](#notes-1) [ok](#news) [bad](#notes-2)\n',
+        '# Notes\n<a class="section" id="setup"></a>\n<a id = "news"></a>\n# Notes\n\n'
+        "[ok](#notes-1) [ok](#setup) [ok](#news) [bad](#notes-2)\n",
         encoding="utf-8",
     )
 
     assert links.main(["--root", str(tmp_path)]) == 1
-    assert capsys.readouterr().out.splitlines()[0] == "guide.md:5\t#notes-2"
+    assert capsys.readouterr().out.splitlines()[0] == "guide.md:6\t#notes-2"
+
+
+def test_slugs_use_the_rendered_heading_text(tmp_path, capsys):
+    (tmp_path / "guide.md").write_text(
+        "# [Install](https://example.com) **now**\n\n[go](#install-now)\n",
+        encoding="utf-8",
+    )
+
+    assert links.main(["--root", str(tmp_path)]) == 0
+    assert "all resolve" in capsys.readouterr().out
+
+
+def test_longer_fence_contains_shorter_fences(tmp_path, capsys):
+    (tmp_path / "guide.md").write_text(
+        "````md\n```\n# Not a heading\n```\n````\n\n# Real\n\n"
+        "[ok](#real) [bad](#not-a-heading)\n",
+        encoding="utf-8",
+    )
+
+    assert links.main(["--root", str(tmp_path)]) == 1
+    assert capsys.readouterr().out.splitlines()[0] == "guide.md:9\t#not-a-heading"
+
+
+def test_setext_headings_are_anchors(tmp_path, capsys):
+    (tmp_path / "guide.md").write_text(
+        "Install\n=======\n\nUsage\n-----\n\n[ok](#install) [ok](#usage) [bad](#missing)\n",
+        encoding="utf-8",
+    )
+
+    assert links.main(["--root", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert out.splitlines()[0] == "guide.md:7\t#missing"
+
+
+def test_links_inside_fences_are_ignored(tmp_path, capsys):
+    (tmp_path / "guide.md").write_text(
+        "# Real\n\n```md\n[example](#not-a-real-section)\n```\n\n[ok](#real)\n",
+        encoding="utf-8",
+    )
+
+    assert links.main(["--root", str(tmp_path)]) == 0
+    assert "all resolve" in capsys.readouterr().out
 
 
 def test_code_fence_headings_are_not_anchors(tmp_path, capsys):
