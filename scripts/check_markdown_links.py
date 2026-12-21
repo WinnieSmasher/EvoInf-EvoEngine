@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
-"""Fail when a tracked Markdown file links to a path the repository does not distribute.
+"""Fail when a tracked Markdown file links to a path or anchor the repository does not resolve.
 
     python3 scripts/check_markdown_links.py              # every tracked *.md
     python3 scripts/check_markdown_links.py --include-main  # also check public main file links
     python3 scripts/check_markdown_links.py --root DIR   # a fixture tree instead of Git
 
 A relative link whose target is not tracked is a dead pointer for every reader
-but its author: the file exists only in that author's checkout. This gate
-resolves each ``](target)`` against the tracked inventory so a stale link fails
-CI instead of surviving to the next audit. Markdown only, standard library
-only, no checkout or import of the code it reads.
+but its author: the file exists only in that author's checkout. A ``#fragment``
+must also name a heading, duplicate-heading suffix or HTML anchor in the target
+document, following GitHub's slug rules. This gate resolves each ``](target)``
+against the tracked inventory so a stale link or anchor fails CI instead of
+surviving to the next audit. Markdown only, standard library only, no checkout
+or import of the code it reads.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import posixpath
 import re
 import subprocess
@@ -35,6 +37,41 @@ PUBLIC_MAIN = "https://github.com/infinigence/EvoInf-EvoEngine/blob/main/"
 LINK = re.compile(r"\]\(([^()\n]*)\)")
 # Any URL scheme (http:, https:, mailto:, data:, ...) is not a repository path.
 SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*:")
+FENCE = re.compile(r"^\s*(?:```|~~~)")
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)(?:\s+#+)?$")
+HTML_ANCHOR = re.compile(r"""<a\s+(?:name|id)=["']([^"']+)["']""", re.IGNORECASE)
+
+
+def _slug(title: str) -> str:
+    """GitHub's heading anchor: lowercase, punctuation stripped, spaces hyphenated."""
+    text = title.replace("`", "").lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def _anchors(text: str) -> set[str]:
+    """Every in-document anchor GitHub resolves: headings, ``-N`` duplicates and HTML anchors."""
+    found: set[str] = set()
+    in_code = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if FENCE.match(stripped):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        found.update(name.lower() for name in HTML_ANCHOR.findall(line))
+        heading = HEADING.match(stripped)
+        if heading is None:
+            continue
+        base = _slug(heading.group(2))
+        if not base:
+            continue
+        candidate, suffix = base, 0
+        while candidate in found:
+            suffix += 1
+            candidate = f"{base}-{suffix}"
+        found.add(candidate)
+    return found
 
 
 def _inventory(root: Path, tracked: bool) -> set[str]:
@@ -44,10 +81,10 @@ def _inventory(root: Path, tracked: bool) -> set[str]:
     return {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
 
 
-def _target(body: str, include_main: bool) -> tuple[str, bool] | None:
-    """Return the path and whether it is a main-branch file link, or ``None`` when it is
-    external, an anchor, or empty. Titles, angle brackets and fragments are
-    stripped; percent-encoding is decoded."""
+def _target(body: str, include_main: bool) -> tuple[str, bool, str] | None:
+    """Return the path, whether it is a main-branch file link, and the fragment, or
+    ``None`` when the link is external or empty. Titles, angle brackets and query
+    strings are stripped; percent-encoding is decoded."""
     body = body.strip()
     if body.startswith("<"):
         body = body[1:].split(">", 1)[0]
@@ -58,10 +95,11 @@ def _target(body: str, include_main: bool) -> tuple[str, bool] | None:
         body = "/" + body.removeprefix(PUBLIC_MAIN)
     elif body.startswith("//") or SCHEME.match(body):
         return None
-    body = body.split("#", 1)[0].split("?", 1)[0]
-    if not body:
+    body, _, fragment = body.partition("#")
+    body = body.split("?", 1)[0]
+    if not body and not fragment:
         return None
-    return unquote(body), main_file
+    return unquote(body), main_file, unquote(fragment)
 
 
 def _resolve(source: str, target: str) -> str:
@@ -72,7 +110,16 @@ def _resolve(source: str, target: str) -> str:
 
 
 def check(markdown: list[str], files: set[str], root: Path, include_main: bool) -> tuple[int, list[str]]:
-    directories = {str(parent) for name in files for parent in Path(name).parents}
+    # Inventory names are POSIX paths from Git; keep the directory set in that
+    # flavor so the check is identical on every host OS.
+    directories = {str(parent) for name in files for parent in PurePosixPath(name).parents}
+    anchors: dict[str, set[str]] = {}
+
+    def anchors_of(name: str) -> set[str]:
+        if name not in anchors:
+            anchors[name] = _anchors((root / name).read_text(encoding="utf-8", errors="replace"))
+        return anchors[name]
+
     broken = []
     checked = 0
     for source in markdown:
@@ -83,12 +130,16 @@ def check(markdown: list[str], files: set[str], root: Path, include_main: bool) 
             link = _target(match.group(1), include_main)
             if link is None:
                 continue
-            target, main_file = link
+            target, main_file, fragment = link
             checked += 1
-            resolved = _resolve(source, target)
-            if resolved not in files and (main_file or resolved not in directories):
+            resolved = _resolve(source, target) if target else source
+            missing = resolved not in files and (main_file or resolved not in directories)
+            if not missing and fragment and resolved in files and resolved.endswith(".md"):
+                missing = fragment.lower() not in anchors_of(resolved)
+            if missing:
                 line = text.count("\n", 0, match.start()) + 1
-                broken.append(f"{source}:{line}\t{target}")
+                shown = target + (f"#{fragment}" if fragment else "")
+                broken.append(f"{source}:{line}\t{shown}")
     return checked, broken
 
 
