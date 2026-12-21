@@ -110,7 +110,7 @@ matched all 601 reference frames and all 8 decoded audio tracks.
 | Llama-3.1-8B | LLM | NVIDIA SM100 | | [`models/llama`](enginetailor/models/llama/) | Source only |
 | Oasis-500M | World model | NVIDIA SM100 | | [`models/oasis`](enginetailor/models/oasis/) | Source only |
 | Qwen3.5-2B | LLM | RTX 5070 Laptop | ✓ | [`models/qwen35`](enginetailor/models/qwen35/) | [Case study](docs/cases/QWEN35-2B-RTX5070.md) |
-| Pi0.5 | VLA | Jetson AGX Orin | ✓ | [`models/pi05`](enginetailor/models/pi05/) | Source only |
+| Pi0.5 | VLA | Jetson AGX Orin | ✓ | [`models/pi05`](enginetailor/models/pi05/) | [Case study](docs/cases/PI05-ORIN.md) |
 | Wall-OSS-0.5 | VLA | Jetson AGX Thor | ✓ | [`models/walloss`](enginetailor/models/walloss/) | Source only |
 | Qwen3-0.6B | LLM | Apple M4 | ✓ | [`models/mlx`](enginetailor/models/mlx/) | [Apple silicon config](targets/qwen3-06b-m4-bf16/optimization-v2.json) |
 | MiniCPM5-2B | LLM (speculative) | Apple M4 | ✓ | [`models/minicpm`](enginetailor/models/minicpm/) | [M4 target](targets/minicpm5-2b-m4-bf16-agent-v1/) |

@@ -93,7 +93,7 @@ Fast 样片通过了人工评审，但并非逐字节一致。
 | Llama-3.1-8B | LLM | NVIDIA SM100 | | [`models/llama`](enginetailor/models/llama/) | 仅源码 |
 | Oasis-500M | 世界模型 | NVIDIA SM100 | | [`models/oasis`](enginetailor/models/oasis/) | 仅源码 |
 | Qwen3.5-2B | LLM | RTX 5070 Laptop | ✓ | [`models/qwen35`](enginetailor/models/qwen35/) | [案例报告](docs/cases/QWEN35-2B-RTX5070.md) |
-| Pi0.5 | VLA | Jetson AGX Orin | ✓ | [`models/pi05`](enginetailor/models/pi05/) | 仅源码 |
+| Pi0.5 | VLA | Jetson AGX Orin | ✓ | [`models/pi05`](enginetailor/models/pi05/) | [案例报告](docs/cases/PI05-ORIN.md) |
 | Wall-OSS-0.5 | VLA | Jetson AGX Thor | ✓ | [`models/walloss`](enginetailor/models/walloss/) | 仅源码 |
 | Qwen3-0.6B | LLM | Apple M4 | ✓ | [`models/mlx`](enginetailor/models/mlx/) | [Apple silicon 配置](targets/qwen3-06b-m4-bf16/optimization-v2.json) |
 | MiniCPM5-2B | LLM（投机解码） | Apple M4 | ✓ | [`models/minicpm`](enginetailor/models/minicpm/) | [M4 目标](targets/minicpm5-2b-m4-bf16-agent-v1/) |
