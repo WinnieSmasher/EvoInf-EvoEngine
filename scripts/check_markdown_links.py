@@ -38,12 +38,13 @@ LINK = re.compile(r"\]\(([^()\n]*)\)")
 # Any URL scheme (http:, https:, mailto:, data:, ...) is not a repository path.
 SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*:")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-HEADING = re.compile(r"^(#{1,6})\s+(.*?)(?:\s+#+)?$")
+HEADING = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
 SETEXT = re.compile(r"^ {0,3}(=+|-+)[ \t]*$")
 HTML_ANCHOR_TAG = re.compile(r"<a\b[^>]*>", re.IGNORECASE)
 HTML_ANCHOR_ATTR = re.compile(
     r"""\s(?:name|id)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""", re.IGNORECASE)
 INLINE_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+CODE_SPAN = re.compile(r"`([^`]*)`")
 HTML_TAG = re.compile(r"<[^>]+>")
 EMPHASIS = re.compile(r"(\*{1,2}|~~)(.+?)\1")
 
@@ -75,9 +76,19 @@ def _mask_fences(text: str) -> str:
 
 def _rendered(title: str) -> str:
     """Approximate the visible heading text GitHub slugifies."""
-    text = INLINE_LINK.sub(r"\1", title)
-    text = HTML_TAG.sub("", text).replace("`", "")
-    return EMPHASIS.sub(r"\2", text)
+    codes: list[str] = []
+
+    def hold(match: re.Match[str]) -> str:
+        codes.append(match.group(1))
+        return f"\x00{len(codes) - 1}\x00"
+
+    text = CODE_SPAN.sub(hold, title)
+    text = INLINE_LINK.sub(r"\1", text)
+    text = HTML_TAG.sub("", text)
+    text = EMPHASIS.sub(r"\2", text)
+    for index, code in enumerate(codes):
+        text = text.replace(f"\x00{index}\x00", code)
+    return text
 
 
 def _slug(title: str) -> str:
@@ -102,22 +113,24 @@ def _anchors(text: str) -> set[str]:
     lines = _mask_fences(text).splitlines()
     start = 0
     if lines and lines[0].strip() == "---":
-        start = next((i + 1 for i in range(1, len(lines)) if lines[i].strip() == "---"), len(lines))
+        closing = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+        if closing is not None:
+            start = closing + 1
     found: set[str] = set()
     for index in range(start, len(lines)):
         line = lines[index]
-        stripped = line.strip()
         for tag in HTML_ANCHOR_TAG.finditer(line):
             for attr in HTML_ANCHOR_ATTR.finditer(tag.group(0)):
                 found.add(next(group for group in attr.groups() if group is not None).lower())
-        heading = HEADING.match(stripped)
+        heading = HEADING.match(line)
         if heading:
             _add_anchor(found, heading.group(2))
             continue
         if index > start and SETEXT.match(line):
-            previous = lines[index - 1].strip()
-            if (previous and not HEADING.match(previous) and not SETEXT.match(previous)
-                    and not previous.startswith("<")):
+            previous_line = lines[index - 1]
+            previous = previous_line.strip()
+            if (previous and not HEADING.match(previous_line) and not SETEXT.match(previous_line)
+                    and not previous.startswith("<") and not previous_line.startswith(("    ", "\t"))):
                 _add_anchor(found, previous)
     return found
 

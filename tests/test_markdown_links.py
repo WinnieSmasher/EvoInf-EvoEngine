@@ -72,6 +72,36 @@ def test_slugs_use_the_rendered_heading_text(tmp_path, capsys):
     assert "all resolve" in capsys.readouterr().out
 
 
+def test_angle_brackets_inside_code_spans_stay_in_the_slug(tmp_path, capsys):
+    (tmp_path / "guide.md").write_text(
+        "### Stage `<N+1>` ready\n\n[ok](#stage-n1-ready)\n",
+        encoding="utf-8",
+    )
+
+    assert links.main(["--root", str(tmp_path)]) == 0
+    assert "all resolve" in capsys.readouterr().out
+
+
+def test_leading_rule_without_a_closing_marker_keeps_headings(tmp_path, capsys):
+    (tmp_path / "guide.md").write_text(
+        "---\n\n# Install\n\n[ok](#install)\n",
+        encoding="utf-8",
+    )
+
+    assert links.main(["--root", str(tmp_path)]) == 0
+    assert "all resolve" in capsys.readouterr().out
+
+
+def test_indented_atx_lines_are_not_headings(tmp_path, capsys):
+    (tmp_path / "guide.md").write_text(
+        "# Real\n\n    # Code\n\n[ok](#real) [bad](#code)\n",
+        encoding="utf-8",
+    )
+
+    assert links.main(["--root", str(tmp_path)]) == 1
+    assert capsys.readouterr().out.splitlines()[0] == "guide.md:5\t#code"
+
+
 def test_longer_fence_contains_shorter_fences(tmp_path, capsys):
     (tmp_path / "guide.md").write_text(
         "````md\n```\n# Not a heading\n```\n````\n\n# Real\n\n"
